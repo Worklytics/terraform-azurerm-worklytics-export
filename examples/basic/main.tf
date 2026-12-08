@@ -7,16 +7,16 @@ module "worklytics_export" {
   #   version = "~> 0.1.0"
   source = "../../"
 
-  resource_name_prefix       = var.resource_name_prefix
-  worklytics_tenant_id       = var.worklytics_tenant_id
-  worklytics_tenant_sa_email = var.worklytics_tenant_sa_email
-  azure_tenant_id            = var.azure_tenant_id
-  resource_group_name        = var.resource_group_name
-  location                   = var.location
-  storage_account_name       = var.storage_account_name
-  storage_container_name     = var.storage_container_name
-  owners                     = var.owners
-  todos_as_local_files       = var.todos_as_local_files
+  resource_name_prefix     = var.resource_name_prefix
+  worklytics_tenant_id     = var.worklytics_tenant_id
+  azure_tenant_id          = var.azure_tenant_id
+  resource_group_name      = var.resource_group_name
+  location                 = var.location
+  storage_account_name     = var.storage_account_name
+  storage_container_name   = var.storage_container_name
+  account_replication_type = var.account_replication_type
+  owners                   = var.owners
+  todos_as_local_files     = var.todos_as_local_files
 }
 
 output "storage_account_name" {

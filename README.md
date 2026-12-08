@@ -15,7 +15,7 @@ configuration and adapt it to your requirements.
 
 1. **Optional storage** — an Azure storage account and/or blob container, unless you pass existing
    names. Created accounts use TLS 1.2, HTTPS-only, infrastructure encryption, shared access keys
-   disabled, and `LRS` unless you override replication.
+   disabled, and geo-redundant (`GRS`) replication unless you override it.
 2. **Entra application + service principal** with a federated identity credential that trusts your
    Worklytics tenant's GCP service account (`issuer = https://accounts.google.com`,
    `subject = worklytics_tenant_id`).
@@ -67,21 +67,44 @@ provider "azuread" {
 
 ## Inputs
 
-| Name | Required | Default | Description |
-|------|----------|---------|-------------|
-| `worklytics_tenant_id` | no | `null` | 21-digit unique ID of the Worklytics tenant GCP SA; `null` skips federation (pre-prod) |
-| `azure_tenant_id` | yes | | Entra tenant ID (for instructions / deep-link) |
-| `resource_group_name` | yes | | Existing resource group for the storage account |
-| `storage_account_name` | no | `null` | Reuse this account; otherwise one is created |
-| `storage_container_name` | no | `null` | Reuse this container; otherwise one is created |
-| `account_replication_type` | no | `LRS` | Replication for a *created* account (`GRS` / `RAGRS` / `GZRS` / `RAGZRS` recommended in production) |
-| `infrastructure_encryption_enabled` | no | `true` | Double-encrypt a *created* account (set at creation only) |
-| `blob_diagnostics` | no | `null` | Azure Monitor destination for blob logs; omit to skip logging |
-| `location` | no | RG location | Region used only when creating a storage account |
-| `worklytics_tenant_sa_email` | no | `null` | SA email, documentation only |
-| `resource_name_prefix` | no | `worklytics-export-` | Prefix for created Entra / container names |
-| `owners` | no | `[]` | Entra object IDs set as owners of the application |
-| `worklytics_host` | no | `app.worklytics.co` | Hostname for connect TODOs / deep-links (prod by default; override for a custom domain) |
+| Name | Required | Default | Example | Description |
+|------|----------|---------|---------|-------------|
+| `worklytics_tenant_id` | **yes** | | `"123456789012345678901"` | 21-digit unique ID of your Worklytics tenant's GCP SA (not the email) |
+| `azure_tenant_id` | **yes** | | `"11111111-1111-1111-1111-111111111111"` | Entra tenant ID (for instructions / deep-link) |
+| `resource_group_name` | **yes** | | `"worklytics"` | Existing resource group for the storage account |
+| `storage_account_name` | no | `null` | `"myexistingaccount"` | Reuse this account; otherwise one is created |
+| `storage_container_name` | no | `null` | `"worklytics-export"` | Reuse this container; otherwise one is created |
+| `account_replication_type` | no | `"GRS"` | `"GZRS"` | Replication for a *created* account, set at creation only (see [Replication](#replication)) |
+| `infrastructure_encryption_enabled` | no | `true` | `true` | Double-encrypt a *created* account (set at creation only) |
+| `blob_diagnostics` | no | `null` | see [below](#blob-logging) | Azure Monitor destination for blob logs; omit to skip logging |
+| `location` | no | RG location | `"eastus"` | Region used only when creating a storage account |
+| `resource_name_prefix` | no | `"worklytics-export-"` | `"acme-worklytics-export-"` | Prefix for created Entra / container names |
+| `owners` | no | `[]` | `["22222222-2222-2222-2222-222222222222"]` | Entra object IDs set as owners of the application |
+| `worklytics_host` | no | `"app.worklytics.co"` | `"app.worklytics.co"` | Hostname for connect TODOs / deep-links (override only for a custom domain) |
+| `todos_as_outputs` | no | `false` | `true` | Render TODOs as the `todo_markdown` output (e.g. Terraform Cloud) |
+| `todos_as_local_files` | no | `true` | `false` | Write TODOs to a local markdown file |
+| `worklytics_tenant_sa_email` | no | `null` | | **DEPRECATED**: ignored; will be removed in the next major version |
+
+`blob_diagnostics` takes an object with **exactly one** destination (plus `eventhub_name` when
+using an Event Hub). Each value is the ARM resource id of a destination you already own:
+
+```hcl
+# Log Analytics workspace
+blob_diagnostics = {
+  log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/logs/providers/Microsoft.OperationalInsights/workspaces/my-workspace"
+}
+
+# ... or a *different* storage account (never the export account itself)
+blob_diagnostics = {
+  storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/logs/providers/Microsoft.Storage/storageAccounts/mylogsaccount"
+}
+
+# ... or an Event Hub
+blob_diagnostics = {
+  eventhub_authorization_rule_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/logs/providers/Microsoft.EventHub/namespaces/my-ns/authorizationRules/RootManageSharedAccessKey"
+  eventhub_name                  = "storage-logs"
+}
+```
 
 Your Worklytics tenant identity is the **numeric unique ID** of the tenant's GCP service account
 (the same value used by the AWS export and Azure import modules). The SA email cannot be used as
@@ -168,15 +191,27 @@ outputs below).
 It can only be set at creation. **Shared access keys** are disabled (`shared_access_key_enabled = false`);
 Worklytics uses Entra workload identity federation, not account keys.
 
-**Replication** defaults to `LRS`. For production durability use geo-redundant storage:
+#### Replication
+
+`account_replication_type` defaults to `GRS` (geo-redundant), which is appropriate for production
+and available in every region. Use `GZRS` / `RAGZRS` for zone + geo redundancy where your region
+supports it. `LRS` (or `ZRS`) is fine for dev / pre-production testing, but switch to a
+geo-redundant option for production:
 
 ```hcl
 module "worklytics-export" {
   source = "Worklytics/worklytics-export/azurerm"
   # ...
-  account_replication_type = "GRS" # or RAGRS, GZRS, RAGZRS
+  account_replication_type = "LRS" # dev / pre-production only
 }
 ```
+
+Replication is applied **only when the account is created**; the module ignores later changes to
+this value (via `lifecycle.ignore_changes`) so that a change can never force Terraform to recreate
+the storage account and lose exported data. To change replication on an existing account, use the
+Azure portal or `az storage account update --sku` / a conversion request.
+
+#### Blob logging
 
 **Blob logging** needs a destination you already own (Log Analytics workspace, another storage
 account, or Event Hub). It is off until you pass one:
@@ -212,6 +247,12 @@ resource "azurerm_monitor_diagnostic_setting" "export_blobs" {
 ```
 
 Do not send diagnostics to the export storage account itself.
+
+### Deprecations
+
+| Item | Status | Removal |
+|------|--------|---------|
+| `worklytics_tenant_sa_email` | Ignored; federation is keyed only by `worklytics_tenant_id` | next major version |
 
 ### Permissions granted to Worklytics
 

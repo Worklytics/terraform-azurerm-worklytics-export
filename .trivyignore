@@ -7,8 +7,8 @@ AVD-AZU-0012
 # only looks for legacy queue Storage Analytics logging, which is not this path.
 AVD-AZU-0057
 
-# LRS is the cost-conscious default; customers pass account_replication_type
-# (GRS / RAGRS / GZRS / RAGZRS) when they want geo-redundancy.
+# GRS is the default; customers may opt into LRS for dev, or
+# GZRS / RAGZRS for zone + geo redundancy.
 AVD-AZU-0058
 
 # Infrastructure encryption is on by default via the variable; keep this ignore

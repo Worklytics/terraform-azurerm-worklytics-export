@@ -37,7 +37,7 @@ data "azurerm_storage_account" "existing" {
 
 # trivy:ignore:AVD-AZU-0012 Public network access is required so Worklytics (GCP) can write objects.
 # trivy:ignore:AVD-AZU-0057 Blob logging is Azure Monitor diagnostics (var.blob_diagnostics); Trivy only looks for legacy queue analytics.
-# trivy:ignore:AVD-AZU-0058 LRS is the cost-conscious default; pass account_replication_type = "GRS" (or GZRS) for geo-redundancy.
+# trivy:ignore:AVD-AZU-0058 GRS by default; callers may still choose LRS for dev/pre-production.
 # trivy:ignore:AVD-AZU-0061 On by default via infrastructure_encryption_enabled; Trivy may not resolve the variable.
 resource "azurerm_storage_account" "worklytics" {
   count = local.create_storage_account ? 1 : 0
@@ -69,6 +69,10 @@ resource "azurerm_storage_account" "worklytics" {
     ignore_changes = [
       # don't conflict with tags customers might wish to add themselves
       tags,
+      # Replication is set at creation only. Changing the module default (or the variable) must
+      # never force a new account (ZRS <-> non-ZRS is ForceNew) and thereby destroy exported
+      # data; migrate replication on an existing account via the Azure portal / CLI instead.
+      account_replication_type,
     ]
   }
 }
@@ -147,14 +151,18 @@ resource "azuread_service_principal" "worklytics" {
 }
 
 resource "azuread_application_federated_identity_credential" "worklytics" {
-  count = var.worklytics_tenant_id == null ? 0 : 1
-
   application_id = azuread_application.worklytics.id
   display_name   = "${var.resource_name_prefix}federated-identity"
   description    = var.federated_identity_description
   audiences      = [local.federated_identity_audience]
   issuer         = var.federated_identity_issuer
   subject        = var.worklytics_tenant_id
+}
+
+# `worklytics_tenant_id` used to be optional (count = 0/1); keep state of earlier applies.
+moved {
+  from = azuread_application_federated_identity_credential.worklytics[0]
+  to   = azuread_application_federated_identity_credential.worklytics
 }
 
 # Read/write blobs in the export container (Worklytics export + overwrite).
@@ -176,10 +184,6 @@ resource "azurerm_role_assignment" "role_delegator" {
 }
 
 locals {
-  tenant_identity_note = var.worklytics_tenant_sa_email == null ? (
-    var.worklytics_tenant_id == null ? "(not configured; pre-production)" : var.worklytics_tenant_id
-  ) : "${var.worklytics_tenant_sa_email} (${var.worklytics_tenant_id})"
-
   # Production connect flow (app.worklytics.co by default; not a *-dev host).
   connect_url = join("", [
     "https://${var.worklytics_host}/analytics/data-export/connect",
@@ -214,7 +218,7 @@ Alternatively, you may follow the manual instructions below:
     - Storage Account: ${local.storage_account_name}
     - Client ID: ${azuread_application.worklytics.client_id}
     - Tenant ID: ${var.azure_tenant_id}
-    - Worklytics tenant identity: ${local.tenant_identity_note}
+    - Worklytics tenant identity: ${var.worklytics_tenant_id}
 EOT
 }
 
