@@ -23,7 +23,7 @@ mock_provider "azurerm" {
       id                                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-worklytics-export-test/providers/Microsoft.Storage/storageAccounts/createdacct0001"
       name                              = "createdacct0001"
       primary_blob_endpoint             = "https://createdacct0001.blob.core.windows.net/"
-      account_replication_type          = "LRS"
+      account_replication_type          = "GRS"
       infrastructure_encryption_enabled = true
       shared_access_key_enabled         = false
     }
@@ -103,23 +103,18 @@ run "creates_storage_when_omitted" {
   }
 
   assert {
-    condition     = length(azuread_application_federated_identity_credential.worklytics) == 1
-    error_message = "Federated credential must be created when worklytics_tenant_id is set."
-  }
-
-  assert {
-    condition     = azuread_application_federated_identity_credential.worklytics[0].subject == var.worklytics_tenant_id
+    condition     = azuread_application_federated_identity_credential.worklytics.subject == var.worklytics_tenant_id
     error_message = "Federated credential subject must be the Worklytics tenant numeric ID."
   }
 
   assert {
-    condition     = azuread_application_federated_identity_credential.worklytics[0].issuer == "https://accounts.google.com"
+    condition     = azuread_application_federated_identity_credential.worklytics.issuer == "https://accounts.google.com"
     error_message = "Federated credential issuer must be Google accounts."
   }
 
   assert {
-    condition     = azurerm_storage_account.worklytics[0].account_replication_type == "LRS"
-    error_message = "Created accounts should default to LRS; pass account_replication_type for geo-redundancy."
+    condition     = azurerm_storage_account.worklytics[0].account_replication_type == "GRS"
+    error_message = "Created accounts should default to production-appropriate GRS."
   }
 
   assert {
@@ -200,24 +195,6 @@ run "reuses_existing_account_and_container" {
   assert {
     condition     = output.storage_container_name == "already-there"
     error_message = "Output container name should match storage_container_name."
-  }
-}
-
-run "skips_federated_credential_when_tenant_id_null" {
-  command = plan
-
-  variables {
-    worklytics_tenant_id = null
-  }
-
-  assert {
-    condition     = length(azuread_application_federated_identity_credential.worklytics) == 0
-    error_message = "Pre-production (null tenant id) should not trust an external identity."
-  }
-
-  assert {
-    condition     = azuread_application.worklytics.display_name == "${var.resource_name_prefix}app"
-    error_message = "Entra application should still be created for pre-production review."
   }
 }
 
@@ -308,15 +285,15 @@ run "creates_blob_diagnostics_when_destination_set" {
   }
 }
 
-run "uses_grs_when_requested" {
+run "uses_lrs_when_requested" {
   command = plan
 
   variables {
-    account_replication_type = "GRS"
+    account_replication_type = "LRS"
   }
 
   assert {
-    condition     = azurerm_storage_account.worklytics[0].account_replication_type == "GRS"
+    condition     = azurerm_storage_account.worklytics[0].account_replication_type == "LRS"
     error_message = "Created account should use the requested replication type."
   }
 }

@@ -8,14 +8,17 @@ variable "resource_name_prefix" {
 
 variable "worklytics_tenant_id" {
   type        = string
-  description = "Numeric ID of your Worklytics tenant's service account (obtain from Worklytics App)."
-
-  default  = null
-  nullable = true
+  description = <<-EOT
+    Numeric unique ID of your Worklytics tenant's GCP service account (obtain from the Worklytics
+    app). This is a 21-digit value used as the subject of the Entra federated identity credential.
+    It is the same identifier used by the AWS export and Azure import modules; it is *not* the SA
+    email. Example: `"123456789012345678901"`.
+  EOT
+  nullable    = false
 
   validation {
-    condition     = var.worklytics_tenant_id == null || can(regex("^\\d{21}$", var.worklytics_tenant_id))
-    error_message = "`worklytics_tenant_id` must be a 21-digit numeric value (or `null`, for pre-production use case where you don't want external entity to be allowed to federate into it)."
+    condition     = can(regex("^\\d{21}$", var.worklytics_tenant_id))
+    error_message = "`worklytics_tenant_id` must be a 21-digit numeric value."
   }
 }
 
@@ -81,11 +84,15 @@ variable "storage_container_name" {
 variable "account_replication_type" {
   type        = string
   description = <<-EOT
-    Replication for a storage account *created* by this module. Ignored when reusing an existing
-    account. `LRS` is the default (cost); production durability should use `GRS`, `RAGRS`,
-    `GZRS`, or `RAGZRS`. Switching between LRS/GRS/RAGRS and ZRS/GZRS/RAGZRS forces a new account.
+    Replication for a storage account *created* by this module; ignored when reusing an existing
+    account. Defaults to `GRS` (geo-redundant; production-appropriate and available in all
+    regions). `GZRS` / `RAGZRS` add zone redundancy where the region supports it. `LRS` / `ZRS`
+    are fine for dev / pre-production testing, but should not be used in production.
+    Applied at creation only: later changes are ignored (to avoid recreating the account and
+    losing exported data); change replication on an existing account via the Azure portal / CLI.
   EOT
-  default     = "LRS"
+  default     = "GRS"
+  nullable    = false
 
   validation {
     condition     = contains(["LRS", "GRS", "RAGRS", "ZRS", "GZRS", "RAGZRS"], var.account_replication_type)
