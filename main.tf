@@ -11,10 +11,10 @@ locals {
   container_name_prefix = replace(var.resource_name_prefix, "_", "-")
 
   create_storage_account = var.storage_account_name == null
-  # A brand-new account cannot host an "existing" container; always create one in that case.
+  # Skip container creation only when reusing an account *and* a fixed container name is provided.
   create_container = var.storage_account_name == null || var.storage_container_name == null
 
-  generated_container_name = coalesce(
+  storage_container_name = coalesce(
     var.storage_container_name,
     "${local.container_name_prefix}container"
   )
@@ -93,9 +93,8 @@ locals {
 resource "azurerm_monitor_diagnostic_setting" "blob" {
   count = var.blob_diagnostics == null ? 0 : 1
 
-  name               = "${trimsuffix(var.resource_name_prefix, "-")}-blob-diagnostics"
-  target_resource_id = local.blob_services_resource_id
-
+  name                           = "${trimsuffix(var.resource_name_prefix, "-")}-blob-diagnostics"
+  target_resource_id             = local.blob_services_resource_id
   log_analytics_workspace_id     = try(var.blob_diagnostics.log_analytics_workspace_id, null)
   log_analytics_destination_type = try(var.blob_diagnostics.log_analytics_workspace_id, null) == null ? null : "Dedicated"
   storage_account_id             = try(var.blob_diagnostics.storage_account_id, null)
@@ -116,17 +115,16 @@ resource "azurerm_monitor_diagnostic_setting" "blob" {
 resource "azurerm_storage_container" "worklytics" {
   count = local.create_container ? 1 : 0
 
-  name                  = local.generated_container_name
+  name                  = local.storage_container_name
   storage_account_id    = local.storage_account_id
   container_access_type = "private"
 }
 
 locals {
-  storage_container_name = local.generated_container_name
   storage_container_resource_manager_id = (
     local.create_container
     ? azurerm_storage_container.worklytics[0].id
-    : "${local.storage_account_id}/blobServices/default/containers/${local.generated_container_name}"
+    : "${local.storage_account_id}/blobServices/default/containers/${local.storage_container_name}"
   )
 }
 
@@ -220,11 +218,4 @@ Alternatively, you may follow the manual instructions below:
     - Tenant ID: ${var.azure_tenant_id}
     - Worklytics tenant identity: ${var.worklytics_tenant_id}
 EOT
-}
-
-resource "local_file" "todo" {
-  count = var.todos_as_local_files ? 1 : 0
-
-  filename = "TODO - configure export in worklytics.md"
-  content  = local.todo_content
 }
