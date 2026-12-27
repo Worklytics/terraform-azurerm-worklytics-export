@@ -74,49 +74,57 @@ provider "azuread" {
       <th align="left" style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Name</th>
       <th align="left" style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Required</th>
       <th align="left" style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Default</th>
+      <th align="left" style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Example</th>
       <th align="left" style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Description</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>worklytics_tenant_id</code></td>
-      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
-      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>null</code></td>
-      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">21-digit unique ID of the Worklytics tenant GCP SA; <code>null</code> skips federation (pre-prod)</td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">yes</td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;123456789012345678901&quot;</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">21-digit unique ID of the Worklytics tenant GCP SA (not the email)</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>azure_tenant_id</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">yes</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;11111111-1111-1111-1111-111111111111&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Entra tenant ID (for instructions / deep-link)</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>resource_group_name</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">yes</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;worklytics&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Existing resource group for the storage account</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>storage_account_name</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>null</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;myexistingaccount&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Reuse this account; otherwise one is created</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>storage_container_name</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>null</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;worklytics-export&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Fixed container name (create or reuse); otherwise <code>{prefix}container</code></td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>account_replication_type</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
-      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>LRS</code></td>
-      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Replication for a <em>created</em> account</td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>GRS</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;GZRS&quot;</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Replication for a <em>created</em> account, set at creation only; <code>LRS</code> for dev / pre-prod only (see <a href="#replication">Replication</a>)</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>infrastructure_encryption_enabled</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>true</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>true</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Double-encrypt a <em>created</em> account</td>
     </tr>
@@ -124,30 +132,35 @@ provider "azuread" {
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>blob_diagnostics</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>null</code></td>
-      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Optional Monitor diagnostics for blob read/write/delete</td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">see <a href="#blob-diagnostics">below</a></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Optional Monitor diagnostics for blob read/write/delete (see <a href="#blob-diagnostics">examples</a>)</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>location</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">RG location</td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;eastus&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Region used only when creating a storage account</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>resource_name_prefix</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>worklytics-export-</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;acme-worklytics-export-&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Prefix for Entra names; container fallback when <code>storage_container_name</code> unset</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>owners</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>[]</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>[&quot;22222222-2222-2222-2222-222222222222&quot;]</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Entra object IDs set as owners of the application</td>
     </tr>
     <tr>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>worklytics_host</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">no</td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>app.worklytics.co</code></td>
+      <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;"><code>&quot;app.worklytics.co&quot;</code></td>
       <td style="text-align: left; border: 1px solid #d0d7de; padding: 6px 13px;">Hostname for connect TODOs / deep-links</td>
     </tr>
   </tbody>
@@ -159,6 +172,29 @@ app, or:
 
 ```bash
 gcloud iam service-accounts describe EMAIL --format='value(uniqueId)'
+```
+
+### Blob diagnostics
+
+`blob_diagnostics` takes an object with **exactly one** destination (plus `eventhub_name` when
+using an Event Hub). Each value is the ARM resource id of a destination you already own:
+
+```hcl
+# Log Analytics workspace
+blob_diagnostics = {
+  log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/logs/providers/Microsoft.OperationalInsights/workspaces/my-workspace"
+}
+
+# ... or a *different* storage account (never the export account itself)
+blob_diagnostics = {
+  storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/logs/providers/Microsoft.Storage/storageAccounts/mylogsaccount"
+}
+
+# ... or an Event Hub
+blob_diagnostics = {
+  eventhub_authorization_rule_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/logs/providers/Microsoft.EventHub/namespaces/my-ns/authorizationRules/RootManageSharedAccessKey"
+  eventhub_name                  = "storage-logs"
+}
 ```
 
 ## Outputs
@@ -237,6 +273,26 @@ module "worklytics-export" {
 
 If you omit only `storage_container_name`, the module creates a private container on the existing
 account.
+
+### Replication
+
+`account_replication_type` defaults to `GRS` (geo-redundant), which is appropriate for production
+and available in every region. Use `GZRS` / `RAGZRS` for zone + geo redundancy where your region
+supports it. `LRS` (or `ZRS`) is fine for dev / pre-production testing, but use a geo-redundant
+option for production:
+
+```hcl
+module "worklytics-export" {
+  source = "Worklytics/worklytics-export/azurerm"
+  # ...
+  account_replication_type = "LRS" # dev / pre-production only
+}
+```
+
+Replication is applied **only when the account is created**; the module ignores later changes to
+this value (`lifecycle.ignore_changes`) so a change can never force Terraform to recreate the
+storage account and lose exported data. To change replication on an existing account, use the
+Azure portal or `az storage account update --sku`.
 
 ### Permissions granted to Worklytics
 

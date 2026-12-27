@@ -13,7 +13,6 @@ variable "resource_name_prefix" {
 variable "worklytics_tenant_id" {
   type        = string
   description = "Numeric ID of your Worklytics tenant's service account (obtain from Worklytics App)."
-  default     = null
 }
 
 variable "azure_tenant_id" {
@@ -42,6 +41,12 @@ variable "storage_container_name" {
   type        = string
   description = "Exact container name to create or reuse. If null, the module uses `{resource_name_prefix}container`."
   default     = null
+}
+
+variable "account_replication_type" {
+  type        = string
+  description = "Replication for a created storage account. LRS keeps CI / dev cheap; use the module default (GRS) in production."
+  default     = "LRS"
 }
 
 variable "owners" {

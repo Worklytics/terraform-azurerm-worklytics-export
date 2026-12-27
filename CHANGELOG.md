@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   output instead (see `examples/basic/` for writing it to disk).
 - Removed `todos_as_outputs`; `todo_markdown` is always emitted.
 - Dropped `hashicorp/local` from module provider requirements.
+- `worklytics_tenant_id` is now required (no `null` / pre-production mode). A `moved` block keeps
+  existing federated identity credential state.
+- `account_replication_type` defaults to `GRS` (was `LRS`); `LRS` remains available for dev /
+  pre-production. Replication is applied at creation only (`lifecycle.ignore_changes`), so
+  existing accounts are never modified or recreated by this change.
 
 ### Changed
 - `storage_container_name` documents fixed container naming (create or reuse) and the existing-storage
